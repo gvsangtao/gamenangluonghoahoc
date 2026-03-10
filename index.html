@@ -1,0 +1,412 @@
+import React, { useState } from 'react';
+import { CheckCircle, XCircle, Trophy, RefreshCcw, Info, ChevronRight, Zap, Target, Flame, Snowflake, Thermometer, FlaskConical, Scissors, Droplets, Sun, Wind, Activity } from 'lucide-react';
+
+const App = () => {
+  const [gameState, setGameState] = useState('start'); // start, playing, result
+  const [currentQuestion, setCurrentQuestion] = useState(0);
+  const [score, setScore] = useState(0);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [lastAnswerCorrect, setLastAnswerCorrect] = useState(false);
+  const [streak, setStreak] = useState(0);
+
+  const questions = [
+    {
+      title: "Phản ứng tỏa nhiệt",
+      visual: "🔥",
+      content: "Phản ứng tỏa nhiệt là phản ứng giải phóng năng lượng dưới dạng nhiệt ra môi trường xung quanh, làm cho nhiệt độ của môi trường tăng lên.",
+      isCorrect: true,
+      explanation: "Chính xác! Giống như đống lửa đang cháy, nhiệt năng đi từ hệ ra môi trường."
+    },
+    {
+      title: "Đặc điểm phản ứng thu nhiệt",
+      visual: "📈",
+      content: "Trong phản ứng thu nhiệt, tổng mức năng lượng của các chất sản phẩm thấp hơn tổng mức năng lượng của các chất tham gia phản ứng (ΔH < 0).",
+      isCorrect: false,
+      explanation: "Sai rồi! Thu nhiệt thì sản phẩm phải mang năng lượng CAO hơn chất đầu, nên ΔH > 0."
+    },
+    {
+      title: "Dấu hiệu nhận biết",
+      visual: "🥤",
+      content: "Khi bạn hòa tan viên C sủi vào nước và thấy cốc nước trở nên lạnh đi, đó là dấu hiệu của một quá trình thu nhiệt.",
+      isCorrect: true,
+      explanation: "Đúng! C sủi thu nhiệt từ nước làm nước lạnh đi."
+    },
+    {
+      title: "Dấu của ΔH",
+      visual: "➖",
+      content: "Nếu một phản ứng có biến thiên enthalpy âm (ΔH < 0), phản ứng đó là phản ứng thu nhiệt.",
+      isCorrect: false,
+      explanation: "Bẫy đấy! ΔH âm (< 0) là tỏa nhiệt. ΔH dương (> 0) mới là thu nhiệt."
+    },
+    {
+      title: "Điều kiện chuẩn",
+      visual: "🌡️",
+      content: "Điều kiện chuẩn thường được quy ước là áp suất 1 bar, nhiệt độ 25°C (298.15 K) và nồng độ 1 mol/L.",
+      isCorrect: true,
+      explanation: "Hoàn toàn đúng! Đây là các thông số chuẩn trong SGK."
+    },
+    {
+      title: "Nhiệt tạo thành chuẩn",
+      visual: "🧱",
+      content: "Nhiệt tạo thành chuẩn của một chất là lượng nhiệt tạo thành 1 mol chất đó từ các HỢP CHẤT bền nhất.",
+      isCorrect: false,
+      explanation: "Sai rồi! Phải tạo thành từ các ĐƠN CHẤT bền nhất mới đúng định nghĩa."
+    },
+    {
+      title: "Đơn chất bền nhất",
+      visual: "💎",
+      content: "Nhiệt tạo thành chuẩn của các đơn chất ở trạng thái bền nhất (O2, than chì, H2...) luôn bằng 0.",
+      isCorrect: true,
+      explanation: "Chính xác. Chúng được chọn làm mốc năng lượng bằng 0."
+    },
+    {
+      title: "Năng lượng liên kết (Eb)",
+      visual: "✂️",
+      content: "Phá vỡ liên kết cũ cần cung cấp năng lượng (thu nhiệt) và hình thành liên kết mới sẽ giải phóng năng lượng (tỏa nhiệt).",
+      isCorrect: true,
+      explanation: "Đúng! Bẻ gãy thì tốn công (thu), dính lại thì tỏa năng."
+    },
+    {
+      title: "Công thức tính Eb",
+      visual: "🧮",
+      content: "Công thức tính: ΔrH = ΣEb(Sản phẩm) - ΣEb(Tham gia)",
+      isCorrect: false,
+      explanation: "Sai công thức! Tính theo Eb phải lấy: Tổng Eb(Tham gia) - Tổng Eb(Sản phẩm)."
+    },
+    {
+      title: "Công thức nhiệt tạo thành",
+      visual: "🧪",
+      content: "Công thức tính: ΔrH = ΣΔfH(Sản phẩm) - ΣΔfH(Tham gia)",
+      isCorrect: true,
+      explanation: "Chính xác! Lấy 'Sau' trừ 'Trước'."
+    },
+    {
+      title: "Hệ số tỉ lượng",
+      visual: "🔢",
+      content: "Khi tính ΔH, ta có thể bỏ qua hệ số tỉ lượng (số mol) trong phương trình hóa học.",
+      isCorrect: false,
+      explanation: "Sai! Phải nhân giá trị ΔH với hệ số tỉ lượng tương ứng."
+    },
+    {
+      title: "Đốt cháy nhiên liệu",
+      visual: "⛽",
+      content: "Phản ứng đốt cháy xăng, dầu trong động cơ là phản ứng tỏa nhiệt.",
+      isCorrect: true,
+      explanation: "Đúng! Nó tỏa nhiệt để sinh công giúp xe chạy."
+    },
+    {
+      title: "Quang hợp",
+      visual: "🍃",
+      content: "Phản ứng quang hợp của cây xanh là một phản ứng tỏa nhiệt.",
+      isCorrect: false,
+      explanation: "Sai! Cây cần thu năng lượng ánh sáng nên quang hợp là thu nhiệt."
+    },
+    {
+      title: "Đơn vị tính",
+      visual: "📏",
+      content: "kJ/mol là đơn vị thường dùng cho biến thiên enthalpy chuẩn.",
+      isCorrect: true,
+      explanation: "Đúng! Nó chỉ lượng nhiệt trên mỗi mol chất phản ứng."
+    },
+    {
+      title: "Bình kín tỏa nhiệt",
+      visual: "📦",
+      content: "Trong phản ứng tỏa nhiệt, nếu hệ cách nhiệt, nhiệt độ bên trong bình sẽ tăng lên.",
+      isCorrect: true,
+      explanation: "Đúng! Nhiệt tỏa ra không thoát đi đâu được sẽ làm nóng hệ."
+    },
+    {
+      title: "Phân hủy đá vôi",
+      visual: "⛰️",
+      content: "Phản ứng nung vôi (CaCO3 thành CaO và CO2) là phản ứng thu nhiệt.",
+      isCorrect: true,
+      explanation: "Đúng! Chúng ta phải đốt lò cung cấp nhiệt liên tục để đá vôi phân hủy."
+    },
+    {
+      title: "Liên kết bền vững",
+      visual: "⛓️",
+      content: "Liên kết hóa học có năng lượng Eb càng lớn thì càng dễ bị phá vỡ.",
+      isCorrect: false,
+      explanation: "Sai! Eb càng lớn liên kết càng bền, càng khó phá vỡ."
+    },
+    {
+      title: "Sơ đồ Enthalpy",
+      visual: "📉",
+      content: "Sơ đồ tỏa nhiệt có mũi tên đi xuống từ chất tham gia đến sản phẩm.",
+      isCorrect: true,
+      explanation: "Đúng! Năng lượng giảm xuống và phần chênh lệch tỏa ra ngoài."
+    },
+    {
+      title: "Ozone (O3)",
+      visual: "🌀",
+      content: "Nhiệt tạo thành của O3 khí ở điều kiện chuẩn bằng 0.",
+      isCorrect: false,
+      explanation: "Sai! Chỉ O2 mới là đơn chất bền nhất có nhiệt tạo thành bằng 0."
+    },
+    {
+      title: "Acid + Base",
+      visual: "🧪",
+      content: "Phản ứng trung hòa acid-base tỏa ra một lượng nhiệt đáng kể.",
+      isCorrect: true,
+      explanation: "Đúng! Trộn acid và base luôn làm ống nghiệm nóng lên."
+    },
+    {
+      title: "Trạng thái chất",
+      visual: "🧊",
+      content: "Đốt cháy hidro thành nước lỏng hay nước hơi đều cho cùng một giá trị ΔH.",
+      isCorrect: false,
+      explanation: "Sai! Trạng thái khác nhau dẫn đến năng lượng khác nhau."
+    },
+    {
+      title: "Đá nóng chảy",
+      visual: "💧",
+      content: "Nước đá tan chảy ở nhiệt độ phòng là quá trình thu nhiệt.",
+      isCorrect: true,
+      explanation: "Đúng! Nó thu nhiệt từ không khí xung quanh để tan chảy."
+    },
+    {
+      title: "Ký hiệu T chuẩn",
+      visual: "🕰️",
+      content: "Ký hiệu 298 trong ΔH°298 tương ứng với 25 độ C.",
+      isCorrect: true,
+      explanation: "Đúng! 298.15 Kelvin xấp xỉ 25 độ C."
+    },
+    {
+      title: "Năng lượng hoạt hóa",
+      visual: "⚡",
+      content: "Mọi va chạm giữa các phân tử đều tạo ra phản ứng mà không cần năng lượng tối thiểu.",
+      isCorrect: false,
+      explanation: "Sai! Cần một năng lượng tối thiểu (Ea) để vượt qua rào cản phản ứng."
+    },
+    {
+      title: "Xúc tác",
+      visual: "🚀",
+      content: "Dùng xúc tác sẽ làm cho phản ứng tỏa nhiều nhiệt hơn.",
+      isCorrect: false,
+      explanation: "Sai! Xúc tác chỉ làm phản ứng nhanh hơn, không thay đổi lượng nhiệt ΔH."
+    },
+    {
+      title: "Nhiệt cháy",
+      visual: "🍳",
+      content: "Nhiệt lượng tỏa ra khi đốt cháy hoàn toàn 1 mol chất bằng oxy gọi là nhiệt cháy.",
+      isCorrect: true,
+      explanation: "Đúng! Đây là định nghĩa về nhiệt cháy."
+    },
+    {
+      title: "Bảo toàn năng lượng",
+      visual: "🌍",
+      content: "Năng lượng không tự sinh ra hay mất đi, nó chỉ chuyển từ dạng này sang dạng khác.",
+      isCorrect: true,
+      explanation: "Đúng! Đây là định luật I nhiệt động lực học."
+    },
+    {
+      title: "Vụ nổ mạnh",
+      visual: "💥",
+      content: "Phản ứng nổ là phản ứng tỏa nhiệt rất mạnh và cực nhanh.",
+      isCorrect: true,
+      explanation: "Đúng! Tỏa nhiệt nhanh tạo áp suất lớn gây nổ."
+    },
+    {
+      title: "Giá trị ΔH lớn",
+      visual: "📢",
+      content: "ΔH = -2858 kJ tỏa ra nhiều nhiệt hơn ΔH = -572 kJ.",
+      isCorrect: true,
+      explanation: "Đúng! Trị tuyệt đối càng lớn thì nhiệt lượng trao đổi càng nhiều."
+    },
+    {
+      title: "Ý nghĩa thực tiễn",
+      visual: "💡",
+      content: "Hiểu về Enthalpy giúp ta sử dụng năng lượng hiệu quả và an toàn hơn.",
+      isCorrect: true,
+      explanation: "Quá chính xác! Chúc mừng bạn đã hoàn thành!"
+    }
+  ];
+
+  const handleAnswer = (userChoice) => {
+    const correct = userChoice === questions[currentQuestion].isCorrect;
+    setLastAnswerCorrect(correct);
+    if (correct) {
+      setScore(score + 10 + (streak * 2));
+      setStreak(streak + 1);
+    } else {
+      setStreak(0);
+    }
+    setShowFeedback(true);
+  };
+
+  const nextQuestion = () => {
+    setShowFeedback(false);
+    if (currentQuestion < questions.length - 1) {
+      setCurrentQuestion(currentQuestion + 1);
+    } else {
+      setGameState('result');
+    }
+  };
+
+  const resetGame = () => {
+    setCurrentQuestion(0);
+    setScore(0);
+    setStreak(0);
+    setGameState('start');
+    setShowFeedback(false);
+  };
+
+  const getRank = () => {
+    const percentage = (score / (questions.length * 10)) * 100;
+    if (percentage >= 90) return { title: "Bậc Thầy Enthalpy", color: "text-amber-500", icon: "👑" };
+    if (percentage >= 70) return { title: "Thám Tử Hóa Học", color: "text-blue-500", icon: "🔍" };
+    if (percentage >= 50) return { title: "Kỹ Thuật Viên", color: "text-emerald-500", icon: "🥼" };
+    return { title: "Tập Sự Phòng Lab", color: "text-slate-500", icon: "📚" };
+  };
+
+  return (
+    <div className="min-h-screen bg-[#f0f9ff] flex flex-col items-center justify-center p-4 font-sans text-slate-800">
+      <div className="fixed top-0 left-0 w-full h-2 bg-gradient-to-r from-emerald-400 via-blue-500 to-rose-400 z-50 shadow-sm"></div>
+
+      {gameState === 'start' && (
+        <div className="w-full max-w-md bg-white rounded-[2.5rem] shadow-2xl p-10 text-center border-t-8 border-blue-500 animate-in fade-in zoom-in duration-500">
+          <div className="bg-blue-50 w-28 h-28 rounded-full flex items-center justify-center mx-auto mb-8 shadow-inner border-4 border-white">
+            <FlaskConical className="w-14 h-14 text-blue-600 animate-pulse" />
+          </div>
+          <h1 className="text-4xl font-black mb-2 text-slate-800 tracking-tight">HÓA HỌC <span className="text-blue-600">QUIZ</span></h1>
+          <p className="text-blue-400 font-bold text-sm tracking-widest mb-8 uppercase">Năng lượng hóa học</p>
+          <div className="bg-slate-50 rounded-2xl p-4 mb-10 flex justify-around border border-slate-100">
+            <div className="text-center"><p className="text-xs font-bold text-slate-400">CÂU HỎI</p><p className="font-black text-xl">30</p></div>
+            <div className="w-px bg-slate-200"></div>
+            <div className="text-center"><p className="text-xs font-bold text-slate-400">DẠNG</p><p className="font-black text-xl">Đúng/Sai</p></div>
+          </div>
+          <button 
+            onClick={() => setGameState('playing')}
+            className="w-full py-5 bg-blue-600 text-white rounded-2xl font-black text-xl shadow-lg shadow-blue-200 hover:bg-blue-700 active:scale-95 transition-all"
+          >
+            CHƠI NGAY
+          </button>
+        </div>
+      )}
+
+      {gameState === 'playing' && (
+        <div className="w-full max-w-md flex flex-col gap-4">
+          <div className="flex justify-between items-center px-2">
+            <div className="bg-white px-5 py-2.5 rounded-2xl shadow-sm border border-slate-200 font-black text-slate-600 text-sm flex items-center gap-2">
+              <Target size={16} className="text-blue-500" />
+              {currentQuestion + 1} / {questions.length}
+            </div>
+            <div className="bg-blue-600 px-5 py-2.5 rounded-2xl shadow-md text-white font-black text-sm flex items-center gap-2">
+              <Trophy size={16} /> {score}
+            </div>
+          </div>
+
+          <div className="w-full h-3 bg-white rounded-full p-0.5 shadow-inner border border-slate-200">
+            <div 
+              className="h-full bg-gradient-to-r from-blue-400 to-blue-600 rounded-full transition-all duration-500" 
+              style={{ width: `${((currentQuestion + 1) / questions.length) * 100}%` }}
+            ></div>
+          </div>
+
+          <div className={`w-full bg-white rounded-[2.5rem] shadow-2xl overflow-hidden border-b-[12px] transition-all duration-300 ${showFeedback ? (lastAnswerCorrect ? 'border-emerald-500' : 'border-rose-500') : 'border-blue-100'}`}>
+            <div className="p-8 text-center">
+              <div className="w-24 h-24 bg-slate-50 rounded-3xl mx-auto mb-6 flex items-center justify-center text-5xl shadow-sm border border-slate-100">
+                {questions[currentQuestion].visual}
+              </div>
+              <h3 className="text-blue-500 font-black text-xs uppercase tracking-[0.2em] mb-4">
+                {questions[currentQuestion].title}
+              </h3>
+              <p className="text-xl font-bold leading-relaxed text-slate-700 min-h-[100px]">
+                "{questions[currentQuestion].content}"
+              </p>
+
+              {!showFeedback ? (
+                <div className="grid grid-cols-2 gap-5 mt-8">
+                  <button 
+                    onClick={() => handleAnswer(true)}
+                    className="flex flex-col items-center gap-3 py-6 rounded-3xl bg-emerald-50 text-emerald-700 border-2 border-emerald-100 hover:bg-emerald-100 hover:border-emerald-200 active:scale-95 transition-all"
+                  >
+                    <div className="bg-white p-2 rounded-full shadow-sm"><CheckCircle size={32} /></div>
+                    <span className="font-black text-lg">ĐÚNG</span>
+                  </button>
+                  <button 
+                    onClick={() => handleAnswer(false)}
+                    className="flex flex-col items-center gap-3 py-6 rounded-3xl bg-rose-50 text-rose-700 border-2 border-rose-100 hover:bg-rose-100 hover:border-rose-200 active:scale-95 transition-all"
+                  >
+                    <div className="bg-white p-2 rounded-full shadow-sm"><XCircle size={32} /></div>
+                    <span className="font-black text-lg">SAI</span>
+                  </button>
+                </div>
+              ) : (
+                <div className={`mt-8 p-6 rounded-3xl animate-in zoom-in-95 duration-200 text-left ${lastAnswerCorrect ? 'bg-emerald-50 border border-emerald-100' : 'bg-rose-50 border border-rose-100'}`}>
+                   <p className={`font-black text-lg flex items-center gap-2 mb-2 ${lastAnswerCorrect ? 'text-emerald-700' : 'text-rose-700'}`}>
+                    {lastAnswerCorrect ? <CheckCircle size={20} /> : <XCircle size={20} />}
+                    {lastAnswerCorrect ? 'TUYỆT VỜI!' : 'OỐP! SAI RỒI...'}
+                  </p>
+                  <p className="text-sm font-semibold text-slate-600 leading-relaxed">
+                    {questions[currentQuestion].explanation}
+                  </p>
+                </div>
+              )}
+            </div>
+            
+            {showFeedback && (
+              <button 
+                onClick={nextQuestion}
+                className={`w-full py-5 text-white font-black flex items-center justify-center gap-2 transition-all active:brightness-90 ${lastAnswerCorrect ? 'bg-emerald-600' : 'bg-rose-600'}`}
+              >
+                CÂU TIẾP THEO <ChevronRight size={22} />
+              </button>
+            )}
+          </div>
+          
+          <div className="flex justify-center h-8">
+            {streak > 1 && (
+              <div className="bg-orange-500 text-white px-5 py-1 rounded-full text-xs font-black shadow-lg animate-bounce flex items-center gap-2">
+                🔥 CHUỖI {streak} CÂU!
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {gameState === 'result' && (
+        <div className="w-full max-w-md bg-white rounded-[3rem] shadow-2xl p-10 text-center border-b-[12px] border-blue-500 animate-in zoom-in duration-500">
+          <div className="text-7xl mb-6 transform hover:scale-110 transition-transform cursor-default">
+            {getRank().icon}
+          </div>
+          <h2 className="text-2xl font-black mb-2 uppercase tracking-tight">KẾT QUẢ CHUNG CUỘC</h2>
+          <div className={`text-7xl font-black mb-8 ${getRank().color} drop-shadow-sm`}>
+            {score}
+          </div>
+          
+          <div className="bg-slate-50 p-6 rounded-[2rem] mb-8 border border-slate-100 shadow-inner">
+            <p className="text-slate-400 text-[10px] font-black uppercase tracking-[0.2em] mb-2">Hạng thợ săn:</p>
+            <p className={`font-black text-2xl ${getRank().color}`}>{getRank().title}</p>
+          </div>
+          
+          <div className="grid grid-cols-2 gap-4 mb-10">
+            <div className="bg-emerald-50 p-4 rounded-2xl border border-emerald-100">
+              <p className="text-emerald-800 font-black text-2xl">{Math.floor(score / 10)}</p>
+              <p className="text-emerald-600 text-[10px] font-black uppercase">Đúng</p>
+            </div>
+            <div className="bg-rose-50 p-4 rounded-2xl border border-rose-100">
+              <p className="text-rose-800 font-black text-2xl">{questions.length - Math.floor(score / 10)}</p>
+              <p className="text-rose-600 text-[10px] font-black uppercase">Sai</p>
+            </div>
+          </div>
+
+          <button 
+            onClick={resetGame}
+            className="w-full py-5 bg-slate-800 text-white rounded-2xl font-black flex items-center justify-center gap-3 shadow-xl hover:bg-slate-900 active:scale-95 transition-all"
+          >
+            <RefreshCcw size={20} /> CHƠI LẠI
+          </button>
+        </div>
+      )}
+
+      <div className="mt-8 flex items-center gap-3">
+        <div className="w-12 h-px bg-slate-300"></div>
+        <p className="text-slate-400 text-[10px] font-black tracking-widest uppercase">Hóa Học 10 • Smart Learning</p>
+        <div className="w-12 h-px bg-slate-300"></div>
+      </div>
+    </div>
+  );
+};
+
+export default App;
